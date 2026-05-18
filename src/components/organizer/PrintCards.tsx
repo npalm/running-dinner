@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import type { CardData, CardTemplates } from '../../lib/cards'
 import { applyTemplate } from '../../lib/cards'
+import { exportPrintCardsDocx } from '../../lib/exportDocx'
 
 interface Props {
   cards: CardData[]
@@ -60,16 +61,16 @@ function InstructionCard({ card, template }: { card: CardData; template: string 
         {streetOnly(card.organizerLabel.split('·').pop()?.trim() ?? '')}
       </div>
 
-      <p style={{ fontSize: '10pt', color: '#374151', lineHeight: 1.6, paddingRight: '32mm', whiteSpace: 'pre-line', marginTop: '6mm' }}>
+      <p style={{ fontSize: '10pt', color: '#374151', lineHeight: 1.6, whiteSpace: 'pre-line', marginTop: '14mm', textAlign: 'center' }}>
         {message}
       </p>
 
-      <div style={{ textAlign: 'center', fontSize: '13pt', fontWeight: 700, color: '#111827', lineHeight: 1.4, wordBreak: 'break-word', marginTop: 'auto', marginBottom: 'auto', padding: '4mm 0' }}>
+      <div style={{ textAlign: 'center', fontSize: '13pt', fontWeight: 700, color: '#111827', lineHeight: 1.4, wordBreak: 'break-word', marginTop: '2mm', marginBottom: 'auto', padding: '2mm 0' }}>
         {streetOnly(card.nextAddress)}
       </div>
 
-      <p style={{ fontSize: '9pt', color: '#6b7280', marginTop: '1mm' }}>
-        Veel plezier! 🍽️
+      <p style={{ fontSize: '9pt', color: '#6b7280', marginTop: '1mm', textAlign: 'center' }}>
+        Geniet ervan en eetsmakelijk! 🍽️
       </p>
     </div>
   )
@@ -116,6 +117,13 @@ export function PrintCards({ cards, templates }: Props) {
         </button>
         <button onClick={() => setView('cards')} className={`rounded-lg px-3 py-1.5 text-sm font-medium transition-colors ${view === 'cards' ? 'bg-orange-500 text-white' : 'bg-gray-100 text-gray-600 hover:bg-gray-200 dark:bg-gray-700 dark:text-gray-300 dark:hover:bg-gray-600'}`}>
           🪪 Kaartjes
+        </button>
+        <button
+          onClick={() => exportPrintCardsDocx(cards, templates)}
+          className="rounded-lg px-3 py-1.5 text-sm font-medium bg-gray-100 text-gray-600 hover:bg-blue-50 hover:border-blue-300 hover:text-blue-700 dark:bg-gray-700 dark:text-gray-300 dark:hover:bg-blue-900/20 dark:hover:text-blue-400 transition-colors"
+          title="Exporteer kaartjes als Word-bestand"
+        >
+          📄 Word
         </button>
       </div>
 

@@ -2,6 +2,7 @@ import { useState } from 'react'
 import type { HostCardData } from '../../lib/cards'
 import { COURSE_NL } from '../../lib/cards'
 import { applyHostTemplate, saveHostTemplate, DEFAULT_GUEST_TEMPLATE } from '../../lib/hostTemplates'
+import { exportHostCardsDocx } from '../../lib/exportDocx'
 
 interface Props {
   cards: HostCardData[]
@@ -187,6 +188,13 @@ export function HostCards({ cards, template, onTemplateChange }: Props) {
         </button>
         <button onClick={() => setView('cards')} className={`rounded-lg px-3 py-1.5 text-sm font-medium transition-colors ${view === 'cards' ? 'bg-orange-500 text-white' : 'bg-gray-100 text-gray-600 hover:bg-gray-200 dark:bg-gray-700 dark:text-gray-300 dark:hover:bg-gray-600'}`}>
           🪪 Kaartjes
+        </button>
+        <button
+          onClick={() => exportHostCardsDocx(sorted, template)}
+          className="rounded-lg px-3 py-1.5 text-sm font-medium bg-gray-100 text-gray-600 hover:bg-blue-50 hover:border-blue-300 hover:text-blue-700 dark:bg-gray-700 dark:text-gray-300 dark:hover:bg-blue-900/20 dark:hover:text-blue-400 transition-colors"
+          title="Exporteer kookkaartjes als Word-bestand"
+        >
+          📄 Word
         </button>
       </div>
 

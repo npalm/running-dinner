@@ -20,11 +20,11 @@ export interface CardTemplates {
 
 export const DEFAULT_TEMPLATES_NL: CardTemplates = {
   welcome:
-    'Hallo [namen],\n\n🎉 De avond staat op het punt te beginnen. Jullie worden om 18:00 verwacht voor het voorgerecht op:',
+    'Hallo [namen],\n\nHet Running Dinner gaat beginnen met het voorgerecht.\n\nJullie worden om 18:00 verwacht op het volgende adres:',
   starterToMain:
-    'Hallo [namen],\n\nWe hopen dat jullie hebben genoten van het voorgerecht. Tijd voor het hoofdgerecht! Jullie worden om 19:15 verwacht op:',
+    'Hallo [namen],\n\nHet Running Dinner gaat verder met het hoofdgerecht.\n\nJullie worden om 19:15 verwacht op het volgende adres:',
   mainToDessert:
-    'Hallo [namen],\n\nWe hopen dat jullie hebben genoten van het hoofdgerecht. Tijd voor het nagerecht! Jullie worden om 21:00 verwacht op:',
+    'Hallo [namen],\n\nHet Running Dinner gaat verder met het nagerecht.\n\nJullie worden om 21:00 verwacht op het volgende adres:',
 }
 
 export const DEFAULT_TEMPLATES_EN: CardTemplates = {
