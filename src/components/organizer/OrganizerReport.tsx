@@ -696,7 +696,7 @@ function MatrixPage({
   const copy = COPY[language]
 
   return (
-    <section className="org-report-page org-report-page-wide org-report-matrix-page">
+    <section className="org-report-page org-report-page-wide">
       <h2>{copy.matrix}</h2>
       <table className="org-report-matrix">
         <thead>
@@ -862,7 +862,7 @@ export function OrganizerReport({
             position: absolute !important;
             top: 0;
             left: 0;
-            width: auto;
+            width: 190mm;
             background: #fffdf8;
             color: var(--rd-ink);
             font-family: Aptos, Calibri, "Segoe UI", Helvetica, Arial, sans-serif;
@@ -874,11 +874,9 @@ export function OrganizerReport({
           }
           body[data-print-mode="organizer-report"] .organizer-report-screen-hidden { display: block !important; }
           @page { size: A4 portrait; margin: 8mm; }
-          @page org-report-landscape { size: A4 landscape; margin: 8mm; }
           body[data-print-mode="organizer-report"] .org-report-page {
             position: relative;
             box-sizing: border-box;
-            width: 190mm;
             min-height: 260mm;
             break-after: page;
             page-break-after: always;
@@ -886,11 +884,6 @@ export function OrganizerReport({
             background:
               linear-gradient(90deg, rgba(24, 32, 42, 0.09), transparent 22mm) 0 0 / 100% 0.35mm no-repeat,
               #fffdf8;
-          }
-          body[data-print-mode="organizer-report"] .org-report-matrix-page {
-            page: org-report-landscape;
-            width: 281mm;
-            min-height: 173mm;
           }
           body[data-print-mode="organizer-report"] .org-report-page::after {
             content: "Running Dinner";
@@ -912,10 +905,9 @@ export function OrganizerReport({
             margin: 0;
             max-width: 140mm;
             font-family: Aptos, Calibri, "Segoe UI", Helvetica, Arial, sans-serif;
-            font-size: 32pt;
-            font-weight: 800;
-            line-height: 0.98;
-            letter-spacing: 0;
+            font-size: 34pt;
+            font-weight: 700;
+            line-height: 0.96;
             color: var(--rd-ink);
           }
           body[data-print-mode="organizer-report"] h2 {
@@ -924,9 +916,7 @@ export function OrganizerReport({
             border-bottom: 0.55mm solid var(--rd-gold);
             padding: 0 11mm 1.7mm 0;
             font-family: Aptos, Calibri, "Segoe UI", Helvetica, Arial, sans-serif;
-            font-size: 16pt;
-            font-weight: 800;
-            letter-spacing: 0;
+            font-size: 16.5pt;
             color: var(--rd-ink);
           }
           body[data-print-mode="organizer-report"] h3 {
@@ -1128,30 +1118,20 @@ export function OrganizerReport({
             margin-top: 4mm;
           }
           body[data-print-mode="organizer-report"] .org-report-matrix {
-            width: 100%;
+            width: auto;
             max-width: 100%;
-            table-layout: fixed;
-            font-size: 7pt;
-          }
-          body[data-print-mode="organizer-report"] .org-report-matrix-page h2 {
-            margin-bottom: 3mm;
-          }
-          body[data-print-mode="organizer-report"] .org-report-matrix-page .org-report-note {
-            margin-top: 4mm;
-            border-left: 1mm solid var(--rd-gold);
-            padding: 2mm 3mm;
-            background: #fff7e5;
+            font-size: 6pt;
           }
           body[data-print-mode="organizer-report"] .org-report-matrix-name {
-            width: 42mm;
-            max-width: 42mm;
+            width: 30mm;
+            max-width: 30mm;
             overflow: hidden;
             text-overflow: ellipsis;
             white-space: nowrap;
-            font-size: 6.8pt;
           }
           body[data-print-mode="organizer-report"] .org-report-matrix-head {
-            height: 44mm;
+            width: 4.5mm;
+            height: 32mm;
             padding: 0.5mm;
             vertical-align: bottom;
           }
@@ -1163,11 +1143,11 @@ export function OrganizerReport({
           }
           body[data-print-mode="organizer-report"] .org-report-matrix-cell {
             width: 4.5mm;
-            height: 5.4mm;
+            height: 4.5mm;
             padding: 0;
             text-align: center;
             vertical-align: middle;
-            font-size: 6.8pt;
+            font-size: 6pt;
             font-weight: 700;
           }
           body[data-print-mode="organizer-report"] .org-report-cell-self { background: #e5e7eb; color: #6b7280; }
