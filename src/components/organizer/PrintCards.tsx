@@ -9,9 +9,9 @@ interface Props {
 }
 
 const TYPE_LABEL: Record<CardData['type'], string> = {
-  welcome: '🍽️ Start',
-  'starter-to-main': '🥗 → 🍲',
-  'main-to-dessert': '🍲 → 🍮',
+  welcome: 'start',
+  'starter-to-main': 'openen na voorgerecht',
+  'main-to-dessert': 'openen na hoofdgerecht',
 }
 
 /** Keep only the street + number; drop Dutch postcode and city. */
@@ -53,23 +53,24 @@ function InstructionCard({ card, template }: { card: CardData; template: string 
         breakInside: 'avoid',
         backgroundColor: '#fff',
         position: 'relative',
+        fontFamily: 'Calibri, Arial, sans-serif',
       }}
     >
-      <div style={{ position: 'absolute', top: '4mm', right: '4mm', fontSize: '7pt', color: '#9ca3af', textAlign: 'right', lineHeight: 1.3 }}>
+      <div style={{ position: 'absolute', top: '4mm', right: '4mm', fontSize: '11pt', color: '#1a1a18', textAlign: 'right', lineHeight: 1.25, fontWeight: 300 }}>
         <span style={{ fontWeight: 700 }}>{TYPE_LABEL[card.type]}</span>
         <br />
         {streetOnly(card.organizerLabel.split('·').pop()?.trim() ?? '')}
       </div>
 
-      <p style={{ fontSize: '10pt', color: '#374151', lineHeight: 1.6, whiteSpace: 'pre-line', marginTop: '14mm', textAlign: 'center' }}>
+      <p style={{ fontSize: '15pt', color: '#1a1a18', lineHeight: 1.35, whiteSpace: 'pre-line', marginTop: '23mm', textAlign: 'center' }}>
         {message}
       </p>
 
-      <div style={{ textAlign: 'center', fontSize: '13pt', fontWeight: 700, color: '#111827', lineHeight: 1.4, wordBreak: 'break-word', marginTop: '2mm', marginBottom: 'auto', padding: '2mm 0' }}>
+      <div style={{ textAlign: 'center', fontSize: '18pt', fontWeight: 700, color: '#1a1a18', lineHeight: 1.2, wordBreak: 'break-word', marginTop: '2mm', marginBottom: 'auto', padding: '2mm 0' }}>
         {streetOnly(card.nextAddress)}
       </div>
 
-      <p style={{ fontSize: '9pt', color: '#6b7280', marginTop: '1mm', textAlign: 'center' }}>
+      <p style={{ fontSize: '11pt', color: '#1a1a18', marginTop: '1mm', textAlign: 'center', fontWeight: 300 }}>
         Geniet ervan en eetsmakelijk! 🍽️
       </p>
     </div>
@@ -102,12 +103,99 @@ function CompactRow({ card, templates }: { card: CardData; templates: CardTempla
   )
 }
 
+const CARD_POSITIONS = [
+  { left: 0, top: 0 },
+  { left: 95, top: 0 },
+  { left: 0, top: 130 },
+  { left: 95, top: 130 },
+]
+
+type CutDirection = 'none' | 'left' | 'right' | 'up' | 'down' | 'full'
+
+interface CutMark {
+  key: string
+  left: string
+  top: string
+  horizontal: CutDirection
+  vertical: CutDirection
+}
+
+function cutMarksForCardCount(count: number): CutMark[] {
+  const cards = CARD_POSITIONS.slice(0, count).map((position) => ({
+    left: position.left,
+    top: position.top,
+    right: position.left + 95,
+    bottom: position.top + 130,
+  }))
+  const points = new Set<string>()
+
+  for (const card of cards) {
+    for (const x of [card.left, card.right]) {
+      for (const y of [card.top, card.bottom]) {
+        points.add(`${x}-${y}`)
+      }
+    }
+  }
+
+  return [...points].map((key) => {
+    const [x, y] = key.split('-').map(Number)
+    const topLeft = cards.some((card) => card.right === x && card.bottom === y)
+    const topRight = cards.some((card) => card.left === x && card.bottom === y)
+    const bottomLeft = cards.some((card) => card.right === x && card.top === y)
+    const bottomRight = cards.some((card) => card.left === x && card.top === y)
+
+    const hasLeft = topLeft || bottomLeft
+    const hasRight = topRight || bottomRight
+    const hasUp = topLeft || topRight
+    const hasDown = bottomLeft || bottomRight
+    const horizontal: CutDirection = hasLeft && hasRight ? 'full' : hasLeft ? 'left' : hasRight ? 'right' : 'none'
+    const vertical: CutDirection = hasUp && hasDown ? 'full' : hasUp ? 'up' : hasDown ? 'down' : 'none'
+
+    return {
+      key,
+      left: `${x}mm`,
+      top: `${y}mm`,
+      horizontal,
+      vertical,
+    }
+  })
+}
+
 export function PrintCards({ cards, templates }: Props) {
   const [view, setView] = useState<'compact' | 'cards'>('compact')
 
   if (cards.length === 0) {
     return <p className="text-sm text-gray-400 dark:text-gray-500">Geen kaartjes te genereren.</p>
   }
+
+  const cardPages = (
+    <div id="print-cards-root" className={view === 'compact' ? 'print-cards-screen-hidden' : undefined}>
+      {Array.from({ length: Math.ceil(cards.length / 4) }, (_, pageIdx) => {
+        const pageCards = cards.slice(pageIdx * 4, pageIdx * 4 + 4)
+        return (
+          <div key={pageIdx} className="print-page-grid mb-4 grid grid-cols-2 gap-3">
+            {cutMarksForCardCount(pageCards.length).map((mark) => (
+              <span
+                key={mark.key}
+                className={`cut-cross cut-cross-h-${mark.horizontal} cut-cross-v-${mark.vertical} hidden`}
+                aria-hidden="true"
+                style={{ left: mark.left, top: mark.top }}
+              />
+            ))}
+            {pageCards.map((card) => (
+              <div key={`${card.householdId}-${card.type}`} className="print-card-frame flex flex-col gap-2">
+                <InstructionCard card={card} template={templateForCard(card, templates)} />
+                <a href={emailHref(card, templates)} target="_blank" rel="noreferrer"
+                  className="print:hidden inline-flex items-center gap-1.5 self-start rounded-lg border border-gray-200 bg-gray-50 px-3 py-1.5 text-xs text-gray-600 hover:bg-orange-50 hover:border-orange-300 hover:text-orange-700 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-300 transition-colors">
+                  ✉️ Opstellen als e-mail
+                </a>
+              </div>
+            ))}
+          </div>
+        )
+      })}
+    </div>
+  )
 
   return (
     <div className="flex flex-col gap-3">
@@ -127,43 +215,43 @@ export function PrintCards({ cards, templates }: Props) {
         </button>
       </div>
 
+      <style>{`
+        .print-cards-screen-hidden { display: none; }
+
+        @media print {
+          body[data-print-mode="cards"] * { visibility: hidden !important; }
+          body[data-print-mode="cards"] #print-cards-root,
+          body[data-print-mode="cards"] #print-cards-root * { visibility: visible !important; }
+          body[data-print-mode="cards"] #print-cards-root { position: absolute !important; top: 0; left: 0; width: 190mm; color-scheme: light; }
+          body[data-print-mode="cards"] .print-cards-screen-hidden { display: block !important; }
+          @page { size: A4 portrait; margin: 8mm; }
+          body[data-print-mode="cards"] .print-page-grid { position: relative !important; display: grid !important; grid-template-columns: 95mm 95mm !important; grid-template-rows: 130mm 130mm !important; gap: 0 !important; width: 190mm !important; height: 260mm !important; page-break-after: always !important; break-after: page !important; }
+          body[data-print-mode="cards"] .print-page-grid:last-child { page-break-after: auto !important; break-after: auto !important; }
+          body[data-print-mode="cards"] .print-card-frame { position: relative !important; z-index: 1 !important; display: block !important; width: 95mm !important; height: 130mm !important; page-break-inside: avoid !important; break-inside: avoid !important; }
+          body[data-print-mode="cards"] .print-card { width: 95mm !important; height: 130mm !important; min-height: 130mm !important; border-color: transparent !important; box-shadow: none !important; }
+          body[data-print-mode="cards"] .cut-cross { display: block !important; position: absolute !important; z-index: 2 !important; width: 6mm !important; height: 6mm !important; pointer-events: none !important; transform: translate(-50%, -50%) !important; }
+          body[data-print-mode="cards"] .cut-cross::before,
+          body[data-print-mode="cards"] .cut-cross::after { content: "" !important; position: absolute !important; background: #111827 !important; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+          body[data-print-mode="cards"] .cut-cross::before { left: 50% !important; top: 50% !important; width: 0 !important; height: 0.25mm !important; transform: translateY(-50%) !important; }
+          body[data-print-mode="cards"] .cut-cross::after { left: 50% !important; top: 50% !important; width: 0.25mm !important; height: 0 !important; transform: translateX(-50%) !important; }
+          body[data-print-mode="cards"] .cut-cross-h-left::before { left: 0 !important; width: 50% !important; }
+          body[data-print-mode="cards"] .cut-cross-h-right::before { left: 50% !important; width: 50% !important; }
+          body[data-print-mode="cards"] .cut-cross-h-full::before { left: 0 !important; width: 100% !important; }
+          body[data-print-mode="cards"] .cut-cross-v-up::after { top: 0 !important; height: 50% !important; }
+          body[data-print-mode="cards"] .cut-cross-v-down::after { top: 50% !important; height: 50% !important; }
+          body[data-print-mode="cards"] .cut-cross-v-full::after { top: 0 !important; height: 100% !important; }
+        }
+      `}</style>
+
       {view === 'compact' ? (
         <div className="flex flex-col gap-2">
           {cards.map((card) => (
             <CompactRow key={`${card.householdId}-${card.type}`} card={card} templates={templates} />
           ))}
+          {cardPages}
         </div>
       ) : (
-        <>
-          <style>{`
-            @media print {
-              body * { visibility: hidden !important; }
-              #print-cards-root, #print-cards-root * { visibility: visible !important; }
-              #print-cards-root { position: fixed !important; top: 0; left: 0; width: 100%; height: 100%; }
-              @page { size: A4 portrait; margin: 8mm; }
-              .print-card { border: 1px solid #d1d5db !important; }
-              .print-page-grid { display: grid !important; grid-template-columns: 1fr 1fr !important; grid-template-rows: 1fr 1fr !important; gap: 6mm !important; width: 194mm !important; height: 281mm !important; page-break-after: always !important; }
-            }
-          `}</style>
-          <div id="print-cards-root">
-            {Array.from({ length: Math.ceil(cards.length / 4) }, (_, pageIdx) => {
-              const pageCards = cards.slice(pageIdx * 4, pageIdx * 4 + 4)
-              return (
-                <div key={pageIdx} className="print-page-grid mb-4 grid grid-cols-2 gap-3">
-                  {pageCards.map((card) => (
-                    <div key={`${card.householdId}-${card.type}`} className="flex flex-col gap-2">
-                      <InstructionCard card={card} template={templateForCard(card, templates)} />
-                      <a href={emailHref(card, templates)} target="_blank" rel="noreferrer"
-                        className="print:hidden inline-flex items-center gap-1.5 self-start rounded-lg border border-gray-200 bg-gray-50 px-3 py-1.5 text-xs text-gray-600 hover:bg-orange-50 hover:border-orange-300 hover:text-orange-700 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-300 transition-colors">
-                        ✉️ Opstellen als e-mail
-                      </a>
-                    </div>
-                  ))}
-                </div>
-              )
-            })}
-          </div>
-        </>
+        cardPages
       )}
     </div>
   )

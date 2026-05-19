@@ -147,9 +147,9 @@ export async function exportHostCardsDocx(cards: HostCardData[], template: strin
 /* ─── Print Cards (volgende gang) export ─────────────────────────────────── */
 
 const TYPE_LABEL: Record<CardData['type'], string> = {
-  welcome: '🍽️ Start → Voorgerecht',
-  'starter-to-main': '🥗 Voorgerecht → Hoofdgerecht',
-  'main-to-dessert': '🍲 Hoofdgerecht → Nagerecht',
+  welcome: 'start',
+  'starter-to-main': 'openen na voorgerecht',
+  'main-to-dessert': 'openen na hoofdgerecht',
 }
 
 function templateForCard(card: CardData, templates: CardTemplates): string {
