@@ -206,6 +206,8 @@ const en = {
     hostCardsDesc: 'One card per host address. Shows the course and dietary wishes of guests (no names).',
     sectionTemplates: 'Message templates',
     sectionExport: 'Export',
+    sectionOrganizerReport: 'Organizer document',
+    sectionOrganizerReportSubtitle: 'PDF with planning, journeys, tables, meeting matrix and card overview',
     exportScheduleCsv: 'Export schedule as CSV',
     exportParticipantsCsv: 'Export participants as CSV',
   },

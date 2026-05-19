@@ -11,6 +11,7 @@ import { loadHostTemplate } from '../lib/hostTemplates'
 import { PrintCards } from '../components/organizer/PrintCards'
 import { HostCards } from '../components/organizer/HostCards'
 import { TemplateEditor } from '../components/organizer/TemplateEditor'
+import { OrganizerReport } from '../components/organizer/OrganizerReport'
 import { Collapsible } from '../components/ui/Collapsible'
 import { Button } from '../components/ui/Button'
 
@@ -30,6 +31,73 @@ export function OrganizerPage() {
 
   const cards = schedule ? buildCards(schedule, participants) : []
   const hostCards = schedule ? buildHostCards(schedule, participants) : []
+
+  const printFromHiddenFrame = (mode: 'cards' | 'organizer-report') => {
+    const sourceId = mode === 'cards' ? 'print-cards-root' : 'organizer-report-root'
+    const source = document.getElementById(sourceId)
+    if (!source) return
+
+    const iframe = document.createElement('iframe')
+    iframe.setAttribute('aria-hidden', 'true')
+    iframe.style.position = 'fixed'
+    iframe.style.right = '0'
+    iframe.style.bottom = '0'
+    iframe.style.width = '0'
+    iframe.style.height = '0'
+    iframe.style.border = '0'
+
+    document.body.appendChild(iframe)
+
+    const doc = iframe.contentDocument
+    const win = iframe.contentWindow
+    if (!doc || !win) {
+      iframe.remove()
+      return
+    }
+
+    const styles = Array.from(document.querySelectorAll('link[rel="stylesheet"], style'))
+      .map((node) => node.outerHTML)
+      .join('\n')
+
+    doc.open()
+    doc.write(`<!doctype html>
+      <html>
+        <head>
+          <meta charset="utf-8" />
+          <title>Running Dinner</title>
+          ${styles}
+        </head>
+        <body data-print-mode="${mode}">
+          ${source.outerHTML}
+        </body>
+      </html>`)
+    doc.close()
+
+    const cleanup = () => {
+      win.removeEventListener('afterprint', cleanup)
+      window.setTimeout(() => iframe.remove(), 0)
+    }
+    win.addEventListener('afterprint', cleanup)
+
+    const images = Array.from(doc.images)
+    const imageLoads = images.map((img) => {
+      if (img.complete) return Promise.resolve()
+      return new Promise<void>((resolve) => {
+        img.onload = () => resolve()
+        img.onerror = () => resolve()
+      })
+    })
+
+    void Promise.all(imageLoads).then(() => {
+      window.setTimeout(() => {
+        win.focus()
+        win.print()
+        window.setTimeout(() => {
+          if (document.body.contains(iframe)) iframe.remove()
+        }, 60_000)
+      }, 100)
+    })
+  }
 
   const handleExport = () => {
     exportData(participants, schedule)
@@ -57,6 +125,25 @@ export function OrganizerPage() {
           {t('organizer.subtitle')}
         </p>
       </div>
+
+      {/* Organizer report */}
+      <Collapsible
+        title={t('organizer.sectionOrganizerReport')}
+        subtitle={t('organizer.sectionOrganizerReportSubtitle')}
+        badge={schedule ? 'PDF' : undefined}
+        defaultOpen
+      >
+        {!schedule ? noSchedule : (
+          <OrganizerReport
+            schedule={schedule}
+            participants={participants}
+            cards={cards}
+            templates={templates}
+            language={language}
+            onPrint={() => printFromHiddenFrame('organizer-report')}
+          />
+        )}
+      </Collapsible>
 
       {/* Host cards — send 2 weeks before */}
       <Collapsible
@@ -91,7 +178,7 @@ export function OrganizerPage() {
                 {t('organizer.printCardsHint')}
               </p>
               {cards.length > 0 && (
-                <Button variant="primary" size="sm" onClick={() => window.print()}>
+                <Button variant="primary" size="sm" onClick={() => printFromHiddenFrame('cards')}>
                   🖨️ {t('organizer.printCards')}
                 </Button>
               )}

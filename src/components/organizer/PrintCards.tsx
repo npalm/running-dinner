@@ -219,26 +219,27 @@ export function PrintCards({ cards, templates }: Props) {
         .print-cards-screen-hidden { display: none; }
 
         @media print {
-          body * { visibility: hidden !important; }
-          #print-cards-root, #print-cards-root * { visibility: visible !important; }
-          #print-cards-root { position: absolute !important; top: 0; left: 0; width: 190mm; color-scheme: light; }
-          .print-cards-screen-hidden { display: block !important; }
+          body[data-print-mode="cards"] * { visibility: hidden !important; }
+          body[data-print-mode="cards"] #print-cards-root,
+          body[data-print-mode="cards"] #print-cards-root * { visibility: visible !important; }
+          body[data-print-mode="cards"] #print-cards-root { position: absolute !important; top: 0; left: 0; width: 190mm; color-scheme: light; }
+          body[data-print-mode="cards"] .print-cards-screen-hidden { display: block !important; }
           @page { size: A4 portrait; margin: 8mm; }
-          .print-page-grid { position: relative !important; display: grid !important; grid-template-columns: 95mm 95mm !important; grid-template-rows: 130mm 130mm !important; gap: 0 !important; width: 190mm !important; height: 260mm !important; page-break-after: always !important; break-after: page !important; }
-          .print-page-grid:last-child { page-break-after: auto !important; break-after: auto !important; }
-          .print-card-frame { position: relative !important; z-index: 1 !important; display: block !important; width: 95mm !important; height: 130mm !important; page-break-inside: avoid !important; break-inside: avoid !important; }
-          .print-card { width: 95mm !important; height: 130mm !important; min-height: 130mm !important; border-color: transparent !important; box-shadow: none !important; }
-          .cut-cross { display: block !important; position: absolute !important; z-index: 2 !important; width: 6mm !important; height: 6mm !important; pointer-events: none !important; transform: translate(-50%, -50%) !important; }
-          .cut-cross::before,
-          .cut-cross::after { content: "" !important; position: absolute !important; background: #111827 !important; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
-          .cut-cross::before { left: 50% !important; top: 50% !important; width: 0 !important; height: 0.25mm !important; transform: translateY(-50%) !important; }
-          .cut-cross::after { left: 50% !important; top: 50% !important; width: 0.25mm !important; height: 0 !important; transform: translateX(-50%) !important; }
-          .cut-cross-h-left::before { left: 0 !important; width: 50% !important; }
-          .cut-cross-h-right::before { left: 50% !important; width: 50% !important; }
-          .cut-cross-h-full::before { left: 0 !important; width: 100% !important; }
-          .cut-cross-v-up::after { top: 0 !important; height: 50% !important; }
-          .cut-cross-v-down::after { top: 50% !important; height: 50% !important; }
-          .cut-cross-v-full::after { top: 0 !important; height: 100% !important; }
+          body[data-print-mode="cards"] .print-page-grid { position: relative !important; display: grid !important; grid-template-columns: 95mm 95mm !important; grid-template-rows: 130mm 130mm !important; gap: 0 !important; width: 190mm !important; height: 260mm !important; page-break-after: always !important; break-after: page !important; }
+          body[data-print-mode="cards"] .print-page-grid:last-child { page-break-after: auto !important; break-after: auto !important; }
+          body[data-print-mode="cards"] .print-card-frame { position: relative !important; z-index: 1 !important; display: block !important; width: 95mm !important; height: 130mm !important; page-break-inside: avoid !important; break-inside: avoid !important; }
+          body[data-print-mode="cards"] .print-card { width: 95mm !important; height: 130mm !important; min-height: 130mm !important; border-color: transparent !important; box-shadow: none !important; }
+          body[data-print-mode="cards"] .cut-cross { display: block !important; position: absolute !important; z-index: 2 !important; width: 6mm !important; height: 6mm !important; pointer-events: none !important; transform: translate(-50%, -50%) !important; }
+          body[data-print-mode="cards"] .cut-cross::before,
+          body[data-print-mode="cards"] .cut-cross::after { content: "" !important; position: absolute !important; background: #111827 !important; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+          body[data-print-mode="cards"] .cut-cross::before { left: 50% !important; top: 50% !important; width: 0 !important; height: 0.25mm !important; transform: translateY(-50%) !important; }
+          body[data-print-mode="cards"] .cut-cross::after { left: 50% !important; top: 50% !important; width: 0.25mm !important; height: 0 !important; transform: translateX(-50%) !important; }
+          body[data-print-mode="cards"] .cut-cross-h-left::before { left: 0 !important; width: 50% !important; }
+          body[data-print-mode="cards"] .cut-cross-h-right::before { left: 50% !important; width: 50% !important; }
+          body[data-print-mode="cards"] .cut-cross-h-full::before { left: 0 !important; width: 100% !important; }
+          body[data-print-mode="cards"] .cut-cross-v-up::after { top: 0 !important; height: 50% !important; }
+          body[data-print-mode="cards"] .cut-cross-v-down::after { top: 50% !important; height: 50% !important; }
+          body[data-print-mode="cards"] .cut-cross-v-full::after { top: 0 !important; height: 100% !important; }
         }
       `}</style>
 

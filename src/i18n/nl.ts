@@ -206,6 +206,8 @@ const nl = {
     hostCardsDesc: 'Eén kaartje per kookadres. Vermeldt de gang en dieetwensen van de gasten (geen namen).',
     sectionTemplates: 'Berichtteksten',
     sectionExport: 'Exporteren',
+    sectionOrganizerReport: 'Organisatordocument',
+    sectionOrganizerReportSubtitle: 'PDF met planning, reisschema, tafels, ontmoetingsmatrix en kaartjesoverzicht',
     exportScheduleCsv: 'Exporteer indeling als CSV',
     exportParticipantsCsv: 'Exporteer deelnemers als CSV',
   },
