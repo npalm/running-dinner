@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useParticipantsStore } from '../store/participants'
 import { useScheduleStore } from '../store/schedule'
@@ -19,9 +19,14 @@ export function OrganizerPage() {
   const participants = useParticipantsStore((s) => s.participants)
   const schedule = useScheduleStore((s) => s.schedule)
 
-  const defaultTemplates = i18n.language === 'nl' ? DEFAULT_TEMPLATES_NL : DEFAULT_TEMPLATES_EN
-  const [templates, setTemplates] = useState<CardTemplates>(() => loadTemplates(defaultTemplates))
+  const language = i18n.language === 'en' ? 'en' : 'nl'
+  const defaultTemplates = language === 'nl' ? DEFAULT_TEMPLATES_NL : DEFAULT_TEMPLATES_EN
+  const [templates, setTemplates] = useState<CardTemplates>(() => loadTemplates(defaultTemplates, language))
   const [hostTemplate, setHostTemplate] = useState(() => loadHostTemplate())
+
+  useEffect(() => {
+    setTemplates(loadTemplates(defaultTemplates, language))
+  }, [defaultTemplates, language])
 
   const cards = schedule ? buildCards(schedule, participants) : []
   const hostCards = schedule ? buildHostCards(schedule, participants) : []
@@ -101,7 +106,7 @@ export function OrganizerPage() {
         title={t('organizer.sectionTemplates')}
         subtitle="Pas de tekst op de avondkaartjes aan"
       >
-        <TemplateEditor templates={templates} onChange={setTemplates} />
+        <TemplateEditor templates={templates} language={language} onChange={setTemplates} />
       </Collapsible>
 
       {/* Export */}
