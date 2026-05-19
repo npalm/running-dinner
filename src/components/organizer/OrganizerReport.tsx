@@ -579,7 +579,7 @@ function PlanningPage({
         <tbody>
           {report.tables.map((table) => (
             <tr key={table.id}>
-              <td>{courseLabel(table.course, language)}</td>
+              <td className={`org-report-course-cell org-report-course-${table.course}`}>{courseLabel(table.course, language)}</td>
               <td>{COURSE_META[table.course].time}</td>
               <td>{table.host?.name ?? copy.unknown}</td>
               <td>{table.host?.address ?? '-'}</td>
@@ -663,13 +663,13 @@ function TablesByCoursePage({
     <section className="org-report-page">
       <h2>{copy.tablesByCourse}</h2>
       {REPORT_COURSES.map((course) => (
-        <div key={course} className="org-report-course-block">
+        <div key={course} className={`org-report-course-block org-report-course-${course}`}>
           <h3>{courseLabel(course, language)}</h3>
           <div className="org-report-table-cards">
             {report.tables
               .filter((table) => table.course === course)
               .map((table) => (
-                <article key={table.id} className="org-report-table-card">
+                <article key={table.id} className={`org-report-table-card org-report-course-${table.course}`}>
                   <h4>{tableTitle(table, language, copy)} · {table.totalPersons} {copy.persons.toLowerCase()}</h4>
                   <p><strong>{copy.host}:</strong> {personLine(table.host, copy)}</p>
                   <p><strong>{copy.address}:</strong> {table.host?.address ?? '-'}</p>
@@ -850,25 +850,52 @@ export function OrganizerReport({
           body[data-print-mode="organizer-report"] #organizer-report-root,
           body[data-print-mode="organizer-report"] #organizer-report-root * { visibility: visible !important; }
           body[data-print-mode="organizer-report"] #organizer-report-root {
+            --rd-ink: #18202a;
+            --rd-muted: #64707d;
+            --rd-soft: #f4f1ea;
+            --rd-line: #d8d2c6;
+            --rd-starter: #16784f;
+            --rd-main: #b84c22;
+            --rd-dessert: #6952a7;
+            --rd-gold: #b8892d;
             display: block !important;
             position: absolute !important;
             top: 0;
             left: 0;
             width: 190mm;
-            background: #fff;
-            color: #111827;
-            font-family: Calibri, Arial, sans-serif;
+            background: #fffdf8;
+            color: var(--rd-ink);
+            font-family: "Aptos", Calibri, Arial, sans-serif;
             font-size: 9pt;
             line-height: 1.35;
             color-scheme: light;
+            -webkit-print-color-adjust: exact;
+            print-color-adjust: exact;
           }
           body[data-print-mode="organizer-report"] .organizer-report-screen-hidden { display: block !important; }
           @page { size: A4 portrait; margin: 8mm; }
           body[data-print-mode="organizer-report"] .org-report-page {
+            position: relative;
+            box-sizing: border-box;
             min-height: 260mm;
             break-after: page;
             page-break-after: always;
-            padding: 0;
+            padding: 0 0 9mm;
+            background:
+              linear-gradient(90deg, rgba(24, 32, 42, 0.09), transparent 22mm) 0 0 / 100% 0.35mm no-repeat,
+              #fffdf8;
+          }
+          body[data-print-mode="organizer-report"] .org-report-page::after {
+            content: "Running Dinner";
+            position: absolute;
+            right: 0;
+            bottom: 0;
+            left: 0;
+            border-top: 0.25mm solid var(--rd-line);
+            padding-top: 2mm;
+            color: var(--rd-muted);
+            font-size: 7.5pt;
+            letter-spacing: 0;
           }
           body[data-print-mode="organizer-report"] .org-report-page:last-child {
             break-after: auto;
@@ -876,26 +903,31 @@ export function OrganizerReport({
           }
           body[data-print-mode="organizer-report"] h1 {
             margin: 0;
-            font-size: 30pt;
-            line-height: 1;
-            color: #111827;
+            max-width: 140mm;
+            font-family: Georgia, "Times New Roman", serif;
+            font-size: 34pt;
+            font-weight: 700;
+            line-height: 0.96;
+            color: var(--rd-ink);
           }
           body[data-print-mode="organizer-report"] h2 {
+            display: inline-block;
             margin: 0 0 5mm;
-            border-bottom: 0.4mm solid #111827;
-            padding-bottom: 2mm;
-            font-size: 16pt;
-            color: #111827;
+            border-bottom: 0.55mm solid var(--rd-gold);
+            padding: 0 11mm 1.7mm 0;
+            font-family: Georgia, "Times New Roman", serif;
+            font-size: 16.5pt;
+            color: var(--rd-ink);
           }
           body[data-print-mode="organizer-report"] h3 {
             margin: 5mm 0 2mm;
             font-size: 12pt;
-            color: #111827;
+            color: var(--rd-ink);
           }
           body[data-print-mode="organizer-report"] h4 {
             margin: 0 0 1.5mm;
             font-size: 10pt;
-            color: #111827;
+            color: var(--rd-ink);
           }
           body[data-print-mode="organizer-report"] p,
           body[data-print-mode="organizer-report"] ul,
@@ -904,17 +936,22 @@ export function OrganizerReport({
             width: 100%;
             border-collapse: collapse;
             font-size: 8pt;
+            background: #ffffff;
           }
           body[data-print-mode="organizer-report"] th,
           body[data-print-mode="organizer-report"] td {
-            border: 0.25mm solid #d1d5db;
-            padding: 1.4mm 1.8mm;
+            border: 0.2mm solid var(--rd-line);
+            padding: 1.6mm 1.9mm;
             vertical-align: top;
           }
           body[data-print-mode="organizer-report"] th {
-            background: #f3f4f6;
+            background: #ebe4d6;
+            color: var(--rd-ink);
             font-weight: 700;
             text-align: left;
+          }
+          body[data-print-mode="organizer-report"] tbody tr:nth-child(even) td {
+            background: #fbf8f1;
           }
           body[data-print-mode="organizer-report"] tr,
           body[data-print-mode="organizer-report"] .org-report-panel,
@@ -926,10 +963,12 @@ export function OrganizerReport({
             display: flex;
             flex-direction: column;
             gap: 8mm;
+            border-top: 2.6mm solid var(--rd-ink);
+            padding-top: 8mm;
           }
           body[data-print-mode="organizer-report"] .org-report-eyebrow {
             margin-bottom: 2mm;
-            color: #6b7280;
+            color: var(--rd-main);
             font-size: 10pt;
             font-weight: 700;
             letter-spacing: 0;
@@ -937,7 +976,7 @@ export function OrganizerReport({
           }
           body[data-print-mode="organizer-report"] .org-report-subtitle {
             margin-top: 3mm;
-            color: #4b5563;
+            color: var(--rd-muted);
             font-size: 14pt;
           }
           body[data-print-mode="organizer-report"] .org-report-kpis {
@@ -948,19 +987,24 @@ export function OrganizerReport({
           body[data-print-mode="organizer-report"] .org-report-kpis div,
           body[data-print-mode="organizer-report"] .org-report-panel,
           body[data-print-mode="organizer-report"] .org-report-table-card {
-            border: 0.3mm solid #d1d5db;
+            border: 0.25mm solid var(--rd-line);
+            border-radius: 2.2mm;
             padding: 4mm;
             background: #fff;
+          }
+          body[data-print-mode="organizer-report"] .org-report-kpis div {
+            border-top: 1mm solid var(--rd-gold);
           }
           body[data-print-mode="organizer-report"] .org-report-kpis strong {
             display: block;
             font-size: 24pt;
             line-height: 1;
+            color: var(--rd-ink);
           }
           body[data-print-mode="organizer-report"] .org-report-kpis span {
             display: block;
             margin-top: 1mm;
-            color: #6b7280;
+            color: var(--rd-muted);
             font-size: 9pt;
           }
           body[data-print-mode="organizer-report"] .org-report-grid-2 {
@@ -972,11 +1016,11 @@ export function OrganizerReport({
             display: grid;
             grid-template-columns: 32mm 1fr;
             gap: 2mm;
-            border-bottom: 0.25mm solid #e5e7eb;
+            border-bottom: 0.2mm solid #eee6d7;
             padding: 1.5mm 0;
           }
           body[data-print-mode="organizer-report"] .org-report-dl dt {
-            color: #6b7280;
+            color: var(--rd-muted);
           }
           body[data-print-mode="organizer-report"] .org-report-dl dd {
             margin: 0;
@@ -985,30 +1029,57 @@ export function OrganizerReport({
           body[data-print-mode="organizer-report"] .org-report-course-block + .org-report-course-block {
             margin-top: 5mm;
           }
+          body[data-print-mode="organizer-report"] .org-report-course-block h3 {
+            border-left: 1.4mm solid var(--rd-ink);
+            padding-left: 2mm;
+          }
+          body[data-print-mode="organizer-report"] .org-report-course-starter h3,
+          body[data-print-mode="organizer-report"] .org-report-table-card.org-report-course-starter {
+            border-left-color: var(--rd-starter);
+          }
+          body[data-print-mode="organizer-report"] .org-report-course-main h3,
+          body[data-print-mode="organizer-report"] .org-report-table-card.org-report-course-main {
+            border-left-color: var(--rd-main);
+          }
+          body[data-print-mode="organizer-report"] .org-report-course-dessert h3,
+          body[data-print-mode="organizer-report"] .org-report-table-card.org-report-course-dessert {
+            border-left-color: var(--rd-dessert);
+          }
           body[data-print-mode="organizer-report"] .org-report-table-cards {
             display: grid;
             grid-template-columns: 1fr 1fr;
             gap: 3mm;
           }
+          body[data-print-mode="organizer-report"] .org-report-table-card {
+            border-left-width: 1mm;
+          }
           body[data-print-mode="organizer-report"] .org-report-table-card p + p {
             margin-top: 1mm;
           }
+          body[data-print-mode="organizer-report"] .org-report-course-cell {
+            font-weight: 700;
+            color: #fff;
+          }
+          body[data-print-mode="organizer-report"] .org-report-course-cell.org-report-course-starter { background: var(--rd-starter); }
+          body[data-print-mode="organizer-report"] .org-report-course-cell.org-report-course-main { background: var(--rd-main); }
+          body[data-print-mode="organizer-report"] .org-report-course-cell.org-report-course-dessert { background: var(--rd-dessert); }
           body[data-print-mode="organizer-report"] .org-report-journey-table {
             font-size: 7.2pt;
           }
           body[data-print-mode="organizer-report"] .org-report-journey-table span,
           body[data-print-mode="organizer-report"] small {
-            color: #4b5563;
+            color: var(--rd-muted);
           }
           body[data-print-mode="organizer-report"] .org-report-address-map {
             display: block;
             width: 100%;
             height: 107mm;
             margin-top: 4mm;
-            border: 0.3mm solid #d1d5db;
+            border: 0.3mm solid var(--rd-line);
             border-radius: 2mm;
             -webkit-print-color-adjust: exact;
             print-color-adjust: exact;
+            background: #e8ece7;
           }
           body[data-print-mode="organizer-report"] .org-report-map-legend {
             display: flex;
@@ -1086,7 +1157,7 @@ export function OrganizerReport({
           body[data-print-mode="organizer-report"] .org-report-cell-many { background: #fca5a5; color: #7f1d1d; }
           body[data-print-mode="organizer-report"] .org-report-note {
             margin-top: 3mm;
-            color: #4b5563;
+            color: var(--rd-muted);
             font-size: 8pt;
           }
         }
