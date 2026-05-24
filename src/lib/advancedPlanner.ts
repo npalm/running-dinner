@@ -36,6 +36,10 @@ export interface AdvancedPlannerSettings {
   candidateLimit: number
 }
 
+type PartialAdvancedPlannerSettings = Partial<Omit<AdvancedPlannerSettings, 'courseSettings'>> & {
+  courseSettings?: Partial<Record<Course, Partial<CourseTableSettings>>>
+}
+
 export const DEFAULT_ADVANCED_SETTINGS: AdvancedPlannerSettings = {
   preset: 'meet-new-people',
   largeTableBias: 'dessert',
@@ -1006,7 +1010,7 @@ export function generateAdvancedCandidates(
 }
 
 export function mergeAdvancedSettings(
-  partial: Partial<AdvancedPlannerSettings>,
+  partial: PartialAdvancedPlannerSettings,
 ): AdvancedPlannerSettings {
   return {
     ...DEFAULT_ADVANCED_SETTINGS,

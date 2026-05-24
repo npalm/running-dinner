@@ -3,8 +3,12 @@ import {
   DEFAULT_ADVANCED_SETTINGS,
   buildHistoryContext,
   generateAdvancedCandidates,
+  mergeAdvancedSettings,
   normalizeAddress,
+  parseHistoryExport,
+  presetScoreWeights,
   rankCandidates,
+  resolveScoreWeights,
   scoreExistingSchedule,
   type AdvancedScheduleCandidate,
   type HistorySource,
@@ -45,6 +49,38 @@ describe('normalizeAddress', () => {
 })
 
 describe('buildHistoryContext', () => {
+  it('reports ambiguous address matches and duplicate source pair counts', () => {
+    const current = [
+      makeParticipant({ id: 'a1', address: 'Shared 1, Eindhoven' }),
+      makeParticipant({ id: 'a2', address: 'Shared 1, Eindhoven' }),
+      makeParticipant({ id: 'b', address: 'Beta 2, Eindhoven' }),
+    ]
+    const oldParticipants = [
+      makeParticipant({ id: 'old-a', address: 'Shared 1, Eindhoven' }),
+      makeParticipant({ id: 'old-b', address: 'Beta 2, Eindhoven' }),
+      makeParticipant({ id: 'old-c', address: 'Gamma 3, Eindhoven' }),
+    ]
+    const source: HistorySource = {
+      id: 'history',
+      label: 'history.json',
+      eventDate: '2025-01-01',
+      participants: oldParticipants,
+      schedule: {
+        generatedAt: '2025-01-01T10:00:00Z',
+        tables: [
+          { id: 't1', course: 'starter', hostId: 'old-a', guestIds: ['old-b'] },
+          { id: 't2', course: 'main', hostId: 'old-a', guestIds: ['old-b', 'old-c'] },
+        ],
+      },
+    }
+
+    const history = buildHistoryContext(current, [source])
+
+    expect(history.summaries[0].ambiguousAddresses).toEqual(['Shared 1, Eindhoven'])
+    expect(history.summaries[0].unmatchedHouseholds).toBe(1)
+    expect(history.pairCounts.size).toBe(0)
+  })
+
   it('matches history by exact normalized address and ignores unmatched households', () => {
     const current = [
       makeParticipant({ id: 'current-a', address: 'Alpha 1, Eindhoven' }),
@@ -109,6 +145,47 @@ describe('buildHistoryContext', () => {
     expect(history.pairCounts.get('a::b')?.weightedCount).toBeGreaterThan(
       history.pairCounts.get('a::c')?.weightedCount ?? 0,
     )
+  })
+})
+
+describe('parseHistoryExport', () => {
+  it('parses a valid history export and falls back to generated date metadata', () => {
+    const participants = [makeParticipant({ id: 'p1' }), makeParticipant({ id: 'p2' })]
+    const source = parseHistoryExport({
+      participants,
+      schedule: {
+        generatedAt: '2025-01-01T10:00:00Z',
+        tables: [{ id: 't1', course: 'starter', hostId: 'p1', guestIds: ['p2'] }],
+      },
+    }, 'history.json', 'fixed-id')
+
+    expect(source.id).toBe('fixed-id')
+    expect(source.label).toBe('history.json')
+    expect(source.eventDate).toBe('2025-01-01T10:00:00Z')
+  })
+
+  it('rejects invalid history exports', () => {
+    expect(() => parseHistoryExport(null, 'bad.json')).toThrow('expected JSON object')
+    expect(() => parseHistoryExport({ participants: [] }, 'bad.json')).toThrow('missing participants or schedule')
+  })
+})
+
+describe('advanced settings helpers', () => {
+  it('merges partial course settings and score weights with defaults', () => {
+    const settings = mergeAdvancedSettings({
+      preset: 'balanced',
+      courseSettings: {
+        main: { maxSize: 7 },
+      },
+      scoreWeights: {
+        tableSize: 9,
+      },
+    })
+
+    expect(settings.courseSettings.main).toEqual({ minSize: 4, targetSize: 6, maxSize: 7 })
+    expect(settings.courseSettings.starter).toEqual(DEFAULT_ADVANCED_SETTINGS.courseSettings.starter)
+    expect(resolveScoreWeights(settings).tableSize).toBe(9)
+    expect(presetScoreWeights('balanced').currentRepeat).toBe(800)
   })
 })
 
