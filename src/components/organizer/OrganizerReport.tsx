@@ -46,6 +46,7 @@ const COPY = {
     title: 'Organisatordocument',
     subtitle: 'Volledig overzicht voor de avond zelf',
     generated: 'Gegenereerd',
+    eventDate: 'Datum diner',
     households: 'Huishoudens',
     persons: 'Personen',
     tables: 'Tafels',
@@ -99,6 +100,7 @@ const COPY = {
     title: 'Organizer document',
     subtitle: 'Complete overview for the event evening',
     generated: 'Generated',
+    eventDate: 'Event date',
     households: 'Households',
     persons: 'Persons',
     tables: 'Tables',
@@ -172,6 +174,15 @@ function formatDate(value: string, language: Language): string {
   return date.toLocaleString(language === 'nl' ? 'nl-NL' : 'en-GB', {
     dateStyle: 'medium',
     timeStyle: 'short',
+  })
+}
+
+function formatDateOnly(value: string, language: Language): string {
+  const date = new Date(`${value}T00:00:00Z`)
+  if (Number.isNaN(date.getTime())) return value
+  return date.toLocaleDateString(language === 'nl' ? 'nl-NL' : 'en-GB', {
+    dateStyle: 'long',
+    timeZone: 'UTC',
   })
 }
 
@@ -501,6 +512,9 @@ function SummaryPage({
         <div className="org-report-panel">
           <h2>{copy.summary}</h2>
           <dl className="org-report-dl">
+            {report.eventDate && (
+              <div><dt>{copy.eventDate}</dt><dd>{formatDateOnly(report.eventDate, language)}</dd></div>
+            )}
             <div><dt>{copy.generated}</dt><dd>{formatDate(report.generatedAt, language)}</dd></div>
             <div><dt>{copy.cards}</dt><dd>{cardCount}</dd></div>
             {REPORT_COURSES.map((course) => (
@@ -741,10 +755,12 @@ function CardsPage({
   cards,
   templates,
   language,
+  eventDate,
 }: {
   cards: CardData[]
   templates: CardTemplates
   language: Language
+  eventDate?: string | null
 }) {
   const copy = COPY[language]
 
@@ -768,7 +784,7 @@ function CardsPage({
               <td>{CARD_LABELS[card.type][language]}</td>
               <td>{streetOnly(card.deliveryAddress)}</td>
               <td>{streetOnly(card.nextAddress)}</td>
-              <td>{applyTemplate(cardTemplate(card, templates), card.householdName).replace(/\s+/g, ' ')}</td>
+              <td>{applyTemplate(cardTemplate(card, templates), card.householdName, eventDate).replace(/\s+/g, ' ')}</td>
             </tr>
           ))}
         </tbody>
@@ -1170,7 +1186,7 @@ export function OrganizerReport({
         <JourneyPage report={report} language={language} />
         <TablesByCoursePage report={report} language={language} />
         <MatrixPage report={report} language={language} />
-        <CardsPage cards={cards} templates={templates} language={language} />
+        <CardsPage cards={cards} templates={templates} language={language} eventDate={schedule.eventDate} />
         <DistancesPage schedule={schedule} participants={participants} language={language} />
       </div>
     </div>

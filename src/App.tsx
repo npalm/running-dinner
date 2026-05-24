@@ -3,6 +3,7 @@ import { Navigate, Route, Routes, useNavigate } from 'react-router-dom'
 import { Layout } from './components/layout/Layout'
 import { ParticipantsPage } from './pages/ParticipantsPage'
 import { SchedulePage } from './pages/SchedulePage'
+import { AdvancedPlannerPage } from './pages/AdvancedPlannerPage'
 import { MapPage } from './pages/MapPage'
 import { OrganizerPage } from './pages/OrganizerPage'
 import { WelcomeScreen } from './components/welcome/WelcomeScreen'
@@ -45,6 +46,7 @@ function AppInner() {
         <Route path="/" element={<Navigate to="/participants" replace />} />
         <Route path="/participants" element={<ParticipantsPage />} />
         <Route path="/schedule" element={<SchedulePage />} />
+        <Route path="/schedule/advanced" element={<AdvancedPlannerPage />} />
         <Route path="/map" element={<MapPage />} />
         <Route path="/organizer" element={<OrganizerPage />} />
       </Routes>
@@ -57,4 +59,3 @@ function App() {
 }
 
 export default App
-

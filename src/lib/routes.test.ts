@@ -1,5 +1,5 @@
-import { describe, it, expect } from 'vitest'
-import { buildJourneys, buildUniqueSegments } from './routes'
+import { afterEach, beforeEach, describe, it, expect, vi } from 'vitest'
+import { buildJourneys, buildUniqueSegments, decodePolyline6, fetchOsrmRoute, fetchRoutesInBatches } from './routes'
 import type { Schedule, Participant } from '../types'
 
 function makeParticipant(id: string, lat: number, lng: number): Participant {
@@ -124,5 +124,77 @@ describe('buildUniqueSegments', () => {
 
   it('returns empty array for empty journeys', () => {
     expect(buildUniqueSegments([], 'both')).toHaveLength(0)
+  })
+})
+
+describe('route fetching', () => {
+  beforeEach(() => {
+    vi.restoreAllMocks()
+  })
+
+  afterEach(() => {
+    vi.useRealTimers()
+    vi.unstubAllGlobals()
+    vi.restoreAllMocks()
+  })
+
+  it('decodes a polyline6 shape', () => {
+    expect(decodePolyline6('??')).toEqual([[0, 0]])
+  })
+
+  it('fetches and caches a successful route', async () => {
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({ trip: { legs: [{ shape: '??' }] } }),
+    })
+    vi.stubGlobal('fetch', fetchMock)
+    const from = { lat: 51.51, lng: 5.51 }
+    const to = { lat: 51.52, lng: 5.52 }
+
+    await expect(fetchOsrmRoute(from, to)).resolves.toEqual([[0, 0]])
+    await expect(fetchOsrmRoute(from, to)).resolves.toEqual([[0, 0]])
+
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+  })
+
+  it('returns null for failed routes without caching the failure', async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce({ ok: false, status: 503 })
+      .mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({ trip: { legs: [{ shape: '??' }] } }),
+      })
+    vi.stubGlobal('fetch', fetchMock)
+    const from = { lat: 51.61, lng: 5.61 }
+    const to = { lat: 51.62, lng: 5.62 }
+
+    await expect(fetchOsrmRoute(from, to)).resolves.toBeNull()
+    await expect(fetchOsrmRoute(from, to)).resolves.toEqual([[0, 0]])
+
+    expect(fetchMock).toHaveBeenCalledTimes(2)
+  })
+
+  it('retries failed batch routes', async () => {
+    vi.useFakeTimers()
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce({ ok: false, status: 503 })
+      .mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({ trip: { legs: [{ shape: '??' }] } }),
+      })
+    vi.stubGlobal('fetch', fetchMock)
+    const segments = [{
+      from: { lat: 51.71, lng: 5.71 },
+      to: { lat: 51.72, lng: 5.72 },
+      type: 'to-main' as const,
+    }]
+
+    const resultPromise = fetchRoutesInBatches(segments)
+    await vi.advanceTimersByTimeAsync(600)
+
+    await expect(resultPromise).resolves.toEqual([[[0, 0]]])
+    expect(fetchMock).toHaveBeenCalledTimes(2)
   })
 })

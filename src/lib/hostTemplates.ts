@@ -35,6 +35,18 @@ const EVENT_SCHEMA = `Het schema voor de avond:\n
 🕘 21:00 Nagerecht
 ☕ 22:00 Koffie/thee en likeur in de Blokhut, met alle deelnemers`
 
+export function formatEventDate(eventDate?: string | null, locale = 'nl-NL'): string {
+  if (!eventDate) return EVENT_DATE
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(eventDate)
+  if (!match) return eventDate
+
+  const date = new Date(Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3])))
+  return new Intl.DateTimeFormat(locale, {
+    dateStyle: 'full',
+    timeZone: 'UTC',
+  }).format(date)
+}
+
 /** Placeholders:
  * [namen]       → host/guest name(s)
  * [gang]        → course name (lowercase)
@@ -56,6 +68,7 @@ export function applyHostTemplate(
   dietaryWishes: string[],
   isStarterHost: boolean,
   preferenceHonored = true,
+  eventDate?: string | null,
 ): string {
   const guestWord = guestCount === 1 ? 'gast' : 'gasten'
   const dietBlock =
@@ -74,7 +87,7 @@ export function applyHostTemplate(
     .replace(/\[gasten\]/gi, () => guestWord)
     .replace(/\[dieetwensen\]/gi, () => dietBlock)
     .replace(/\[dagzelf\]/gi, () => isStarterHost ? '' : DAG_ZELF_NOTE)
-    .replace(/\[datum\]/gi, () => EVENT_DATE)
+    .replace(/\[datum\]/gi, () => formatEventDate(eventDate))
     .replace(/\[gangwens\]/gi, () => prefNote)
     .replace(/\[schema\]/gi, () => EVENT_SCHEMA)
     .replace(/\n{3,}/g, '\n\n')

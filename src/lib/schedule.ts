@@ -174,6 +174,7 @@ export function generateSchedule(
   participants: Participant[],
   strategy: TableSizeStrategy = DEFAULT_STRATEGY,
   allowVariableTables = true,
+  eventDate?: string | null,
 ): Schedule {
   const totalPersons = participants.reduce((s, p) => s + p.count, 0)
   const { tablesPerCourse: initialTables } = selectTargetSize(totalPersons, strategy)
@@ -244,7 +245,12 @@ export function generateSchedule(
     tables.push(...courseTables)
   }
 
-  return { tables, generatedAt: new Date().toISOString(), warnings: warnings.length > 0 ? warnings : undefined }
+  return {
+    tables,
+    generatedAt: new Date().toISOString(),
+    ...(eventDate !== undefined ? { eventDate } : {}),
+    warnings: warnings.length > 0 ? warnings : undefined,
+  }
 }
 
 /**
@@ -355,12 +361,13 @@ export function optimizeSchedule(
   attempts = 30,
   strategy: TableSizeStrategy = DEFAULT_STRATEGY,
   allowVariableTables = true,
+  eventDate?: string | null,
 ): Schedule {
   let best: Schedule | null = null
   let bestScore = Infinity
 
   for (let i = 0; i < attempts; i++) {
-    const schedule = generateSchedule(participants, strategy, allowVariableTables)
+    const schedule = generateSchedule(participants, strategy, allowVariableTables, eventDate)
     const { duplicatePairs } = computeMeetings(schedule, participants)
     // Score = total extra meetings (sum of (count-1) for each duplicate pair)
     const score = duplicatePairs.reduce((s, [, , count]) => s + (count - 1), 0)

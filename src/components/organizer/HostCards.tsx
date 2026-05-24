@@ -7,6 +7,7 @@ import { exportHostCardsDocx } from '../../lib/exportDocx'
 interface Props {
   cards: HostCardData[]
   template: string
+  eventDate?: string | null
   onTemplateChange: (t: string) => void
 }
 
@@ -16,9 +17,9 @@ const COURSE_EMOJI: Record<string, string> = {
   dessert: '🍮',
 }
 
-function buildText(card: HostCardData, template: string): string {
+function buildText(card: HostCardData, template: string, eventDate?: string | null): string {
   if (card.course === null) {
-    return applyHostTemplate(DEFAULT_GUEST_TEMPLATE, card.hostName, '', '', 0, [], false, true)
+    return applyHostTemplate(DEFAULT_GUEST_TEMPLATE, card.hostName, '', '', 0, [], false, true, eventDate)
   }
   return applyHostTemplate(
     template,
@@ -29,6 +30,7 @@ function buildText(card: HostCardData, template: string): string {
     card.dietaryWishes,
     card.isStarterHost,
     card.preferenceHonored,
+    eventDate,
   )
 }
 
@@ -37,14 +39,14 @@ function courseDisplay(card: HostCardData): { label: string; emoji: string } {
   return { label: COURSE_NL[card.course], emoji: COURSE_EMOJI[card.course] }
 }
 
-function emailHref(card: HostCardData, template: string): string {
+function emailHref(card: HostCardData, template: string, eventDate?: string | null): string {
   const { label } = courseDisplay(card)
   const subject = encodeURIComponent(`Running Dinner – ${card.course ? `Kookkaartje ${label}` : 'Welkom!'}`)
-  const body = encodeURIComponent(buildText(card, template))
+  const body = encodeURIComponent(buildText(card, template, eventDate))
   return `mailto:${card.hostEmail ?? ''}?subject=${subject}&body=${body}`
 }
 
-function HostCard({ card, template }: { card: HostCardData; template: string }) {
+function HostCard({ card, template, eventDate }: { card: HostCardData; template: string; eventDate?: string | null }) {
   const { label, emoji } = courseDisplay(card)
 
   return (
@@ -70,7 +72,7 @@ function HostCard({ card, template }: { card: HostCardData; template: string }) 
         <span style={{ fontWeight: 700 }}>{emoji} {label}</span>
       </div>
       <p style={{ fontSize: '9.5pt', color: '#374151', lineHeight: 1.65, paddingRight: '28mm', whiteSpace: 'pre-line', marginTop: '6mm' }}>
-        {buildText(card, template)}
+        {buildText(card, template, eventDate)}
       </p>
       <p style={{ fontSize: '9pt', color: '#6b7280', marginTop: 'auto' }}>
         Met vriendelijke groet, de organisatie 🍽️
@@ -79,7 +81,7 @@ function HostCard({ card, template }: { card: HostCardData; template: string }) 
   )
 }
 
-function CompactRow({ card, template }: { card: HostCardData; template: string }) {
+function CompactRow({ card, template, eventDate }: { card: HostCardData; template: string; eventDate?: string | null }) {
   const { label, emoji } = courseDisplay(card)
   const guestWord = card.guestCount === 1 ? 'gast' : 'gasten'
 
@@ -110,7 +112,7 @@ function CompactRow({ card, template }: { card: HostCardData; template: string }
         ) : null}
       </div>
       <a
-        href={emailHref(card, template)}
+        href={emailHref(card, template, eventDate)}
         target="_blank"
         rel="noreferrer"
         className="shrink-0 rounded-lg border border-gray-200 bg-gray-50 px-2.5 py-1.5 text-xs text-gray-600 hover:bg-orange-50 hover:border-orange-300 hover:text-orange-700 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-300 dark:hover:bg-orange-900/20 dark:hover:text-orange-400 transition-colors"
@@ -165,7 +167,7 @@ function TemplateSection({ template, onChange }: { template: string; onChange: (
   )
 }
 
-export function HostCards({ cards, template, onTemplateChange }: Props) {
+export function HostCards({ cards, template, eventDate, onTemplateChange }: Props) {
   const [view, setView] = useState<'compact' | 'cards'>('compact')
 
   if (cards.length === 0) return null
@@ -190,7 +192,7 @@ export function HostCards({ cards, template, onTemplateChange }: Props) {
           🪪 Kaartjes
         </button>
         <button
-          onClick={() => exportHostCardsDocx(sorted, template)}
+          onClick={() => exportHostCardsDocx(sorted, template, eventDate)}
           className="rounded-lg px-3 py-1.5 text-sm font-medium bg-gray-100 text-gray-600 hover:bg-blue-50 hover:border-blue-300 hover:text-blue-700 dark:bg-gray-700 dark:text-gray-300 dark:hover:bg-blue-900/20 dark:hover:text-blue-400 transition-colors"
           title="Exporteer kookkaartjes als Word-bestand"
         >
@@ -206,7 +208,12 @@ export function HostCards({ cards, template, onTemplateChange }: Props) {
                 👨‍🍳 Koken ({cookCards.length})
               </p>
               {cookCards.map((card) => (
-                <CompactRow key={`${card.hostId}-${String(card.course)}`} card={card} template={template} />
+                <CompactRow
+                  key={`${card.hostId}-${String(card.course)}`}
+                  card={card}
+                  template={template}
+                  eventDate={eventDate}
+                />
               ))}
             </div>
           )}
@@ -216,7 +223,12 @@ export function HostCards({ cards, template, onTemplateChange }: Props) {
                 🍽️ Kookt niet — ontvangen ook een kaartje ({guestCards.length})
               </p>
               {guestCards.map((card) => (
-                <CompactRow key={`${card.hostId}-${String(card.course)}`} card={card} template={template} />
+                <CompactRow
+                  key={`${card.hostId}-${String(card.course)}`}
+                  card={card}
+                  template={template}
+                  eventDate={eventDate}
+                />
               ))}
             </div>
           )}
@@ -235,8 +247,8 @@ export function HostCards({ cards, template, onTemplateChange }: Props) {
                   <div key={pageIdx} className="print-page-grid mb-4 grid grid-cols-2 gap-3">
                     {pageCards.map((card) => (
                       <div key={`${card.hostId}-${String(card.course)}`} className="flex flex-col gap-2">
-                        <HostCard card={card} template={template} />
-                        <a href={emailHref(card, template)} target="_blank" rel="noreferrer"
+                        <HostCard card={card} template={template} eventDate={eventDate} />
+                        <a href={emailHref(card, template, eventDate)} target="_blank" rel="noreferrer"
                           className="print:hidden inline-flex items-center gap-1.5 self-start rounded-lg border border-gray-200 bg-gray-50 px-3 py-1.5 text-xs text-gray-600 hover:bg-orange-50 hover:border-orange-300 hover:text-orange-700 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-300 transition-colors">
                           ✉️ Opstellen als e-mail
                         </a>
@@ -258,8 +270,8 @@ export function HostCards({ cards, template, onTemplateChange }: Props) {
                   <div key={pageIdx} className="print-page-grid mb-4 grid grid-cols-2 gap-3">
                     {pageCards.map((card) => (
                       <div key={`${card.hostId}-${String(card.course)}`} className="flex flex-col gap-2">
-                        <HostCard card={card} template={template} />
-                        <a href={emailHref(card, template)} target="_blank" rel="noreferrer"
+                        <HostCard card={card} template={template} eventDate={eventDate} />
+                        <a href={emailHref(card, template, eventDate)} target="_blank" rel="noreferrer"
                           className="print:hidden inline-flex items-center gap-1.5 self-start rounded-lg border border-gray-200 bg-gray-50 px-3 py-1.5 text-xs text-gray-600 hover:bg-orange-50 hover:border-orange-300 hover:text-orange-700 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-300 transition-colors">
                           ✉️ Opstellen als e-mail
                         </a>

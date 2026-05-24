@@ -2,10 +2,12 @@ import { useState } from 'react'
 import type { CardData, CardTemplates } from '../../lib/cards'
 import { applyTemplate } from '../../lib/cards'
 import { exportPrintCardsDocx } from '../../lib/exportDocx'
+import { formatEventDate } from '../../lib/hostTemplates'
 
 interface Props {
   cards: CardData[]
   templates: CardTemplates
+  eventDate?: string | null
 }
 
 const TYPE_LABEL: Record<CardData['type'], string> = {
@@ -25,16 +27,16 @@ function templateForCard(card: CardData, templates: CardTemplates): string {
   return templates.mainToDessert
 }
 
-function emailHref(card: CardData, templates: CardTemplates): string {
+function emailHref(card: CardData, templates: CardTemplates, eventDate?: string | null): string {
   const subject = encodeURIComponent(`Running Dinner – ${TYPE_LABEL[card.type]}`)
   const tmpl = templateForCard(card, templates)
-  const message = applyTemplate(tmpl, card.householdName)
+  const message = applyTemplate(tmpl, card.householdName, eventDate)
   const body = encodeURIComponent(`${message}\n\n📍 ${card.nextAddress}`)
   return `mailto:${card.householdEmail ?? ''}?subject=${subject}&body=${body}`
 }
 
-function InstructionCard({ card, template }: { card: CardData; template: string }) {
-  const message = applyTemplate(template, card.householdName)
+function InstructionCard({ card, template, eventDate }: { card: CardData; template: string; eventDate?: string | null }) {
+  const message = applyTemplate(template, card.householdName, eventDate)
 
   return (
     <div
@@ -58,6 +60,12 @@ function InstructionCard({ card, template }: { card: CardData; template: string 
     >
       <div style={{ position: 'absolute', top: '4mm', right: '4mm', fontSize: '11pt', color: '#1a1a18', textAlign: 'right', lineHeight: 1.25, fontWeight: 300 }}>
         <span style={{ fontWeight: 700 }}>{TYPE_LABEL[card.type]}</span>
+        {eventDate && (
+          <>
+            <br />
+            {formatEventDate(eventDate)}
+          </>
+        )}
         <br />
         {streetOnly(card.organizerLabel.split('·').pop()?.trim() ?? '')}
       </div>
@@ -77,7 +85,7 @@ function InstructionCard({ card, template }: { card: CardData; template: string 
   )
 }
 
-function CompactRow({ card, templates }: { card: CardData; templates: CardTemplates }) {
+function CompactRow({ card, templates, eventDate }: { card: CardData; templates: CardTemplates; eventDate?: string | null }) {
   return (
     <div className="flex items-center justify-between gap-3 rounded-lg border border-gray-200 bg-white p-3 dark:border-gray-700 dark:bg-gray-800">
       <div className="flex min-w-0 flex-1 flex-col gap-0.5">
@@ -92,7 +100,7 @@ function CompactRow({ card, templates }: { card: CardData; templates: CardTempla
         </p>
       </div>
       <a
-        href={emailHref(card, templates)}
+        href={emailHref(card, templates, eventDate)}
         target="_blank"
         rel="noreferrer"
         className="shrink-0 rounded-lg border border-gray-200 bg-gray-50 px-2.5 py-1.5 text-xs text-gray-600 hover:bg-orange-50 hover:border-orange-300 hover:text-orange-700 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-300 dark:hover:bg-orange-900/20 dark:hover:text-orange-400 transition-colors"
@@ -161,7 +169,7 @@ function cutMarksForCardCount(count: number): CutMark[] {
   })
 }
 
-export function PrintCards({ cards, templates }: Props) {
+export function PrintCards({ cards, templates, eventDate }: Props) {
   const [view, setView] = useState<'compact' | 'cards'>('compact')
 
   if (cards.length === 0) {
@@ -184,8 +192,8 @@ export function PrintCards({ cards, templates }: Props) {
             ))}
             {pageCards.map((card) => (
               <div key={`${card.householdId}-${card.type}`} className="print-card-frame flex flex-col gap-2">
-                <InstructionCard card={card} template={templateForCard(card, templates)} />
-                <a href={emailHref(card, templates)} target="_blank" rel="noreferrer"
+                <InstructionCard card={card} template={templateForCard(card, templates)} eventDate={eventDate} />
+                <a href={emailHref(card, templates, eventDate)} target="_blank" rel="noreferrer"
                   className="print:hidden inline-flex items-center gap-1.5 self-start rounded-lg border border-gray-200 bg-gray-50 px-3 py-1.5 text-xs text-gray-600 hover:bg-orange-50 hover:border-orange-300 hover:text-orange-700 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-300 transition-colors">
                   ✉️ Opstellen als e-mail
                 </a>
@@ -207,7 +215,7 @@ export function PrintCards({ cards, templates }: Props) {
           🪪 Kaartjes
         </button>
         <button
-          onClick={() => exportPrintCardsDocx(cards, templates)}
+          onClick={() => exportPrintCardsDocx(cards, templates, eventDate)}
           className="rounded-lg px-3 py-1.5 text-sm font-medium bg-gray-100 text-gray-600 hover:bg-blue-50 hover:border-blue-300 hover:text-blue-700 dark:bg-gray-700 dark:text-gray-300 dark:hover:bg-blue-900/20 dark:hover:text-blue-400 transition-colors"
           title="Exporteer kaartjes als Word-bestand"
         >
@@ -246,7 +254,12 @@ export function PrintCards({ cards, templates }: Props) {
       {view === 'compact' ? (
         <div className="flex flex-col gap-2">
           {cards.map((card) => (
-            <CompactRow key={`${card.householdId}-${card.type}`} card={card} templates={templates} />
+            <CompactRow
+              key={`${card.householdId}-${card.type}`}
+              card={card}
+              templates={templates}
+              eventDate={eventDate}
+            />
           ))}
           {cardPages}
         </div>

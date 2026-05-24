@@ -3,6 +3,7 @@ import type { Participant, Schedule, TestDataConfig } from '../types'
 const KEYS = {
   participants: 'running-dinner-participants',
   schedule: 'running-dinner-schedule',
+  plannedEventDate: 'running-dinner-planned-event-date',
   testDataConfig: 'running-dinner-testdata-config',
 } as const
 
@@ -42,6 +43,42 @@ export function loadSchedule(): Schedule | null {
     const raw = localStorage.getItem(KEYS.schedule)
     if (!raw) return null
     return JSON.parse(raw) as Schedule
+  } catch {
+    return null
+  }
+}
+
+export function normalizeEventDate(value: unknown): string | null {
+  if (typeof value !== 'string') return null
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value)
+  if (!match) return null
+
+  const year = Number(match[1])
+  const month = Number(match[2])
+  const day = Number(match[3])
+  const date = new Date(Date.UTC(year, month - 1, day))
+  if (
+    date.getUTCFullYear() !== year ||
+    date.getUTCMonth() !== month - 1 ||
+    date.getUTCDate() !== day
+  ) {
+    return null
+  }
+  return value
+}
+
+export function savePlannedEventDate(eventDate: string | null): void {
+  const normalized = normalizeEventDate(eventDate)
+  if (normalized) {
+    localStorage.setItem(KEYS.plannedEventDate, normalized)
+  } else {
+    localStorage.removeItem(KEYS.plannedEventDate)
+  }
+}
+
+export function loadPlannedEventDate(): string | null {
+  try {
+    return normalizeEventDate(localStorage.getItem(KEYS.plannedEventDate))
   } catch {
     return null
   }

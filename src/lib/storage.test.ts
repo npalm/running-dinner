@@ -4,6 +4,9 @@ import {
   loadParticipants,
   saveSchedule,
   loadSchedule,
+  normalizeEventDate,
+  savePlannedEventDate,
+  loadPlannedEventDate,
   saveTestDataConfig,
   loadTestDataConfig,
   importData,
@@ -14,6 +17,7 @@ import type { Participant, Schedule, TestDataConfig } from '../types'
 const KEYS = {
   participants: 'running-dinner-participants',
   schedule: 'running-dinner-schedule',
+  plannedEventDate: 'running-dinner-planned-event-date',
   testDataConfig: 'running-dinner-testdata-config',
 }
 
@@ -97,6 +101,42 @@ describe('saveSchedule / loadSchedule', () => {
   it('returns null on corrupted data', () => {
     localStorage.setItem(KEYS.schedule, '{invalid json')
     expect(loadSchedule()).toBeNull()
+  })
+})
+
+describe('planned event date storage', () => {
+  beforeEach(() => localStorage.clear())
+  afterEach(() => {
+    vi.restoreAllMocks()
+    localStorage.clear()
+  })
+
+  it('normalizes valid date-only values', () => {
+    expect(normalizeEventDate('2026-06-23')).toBe('2026-06-23')
+  })
+
+  it('rejects invalid or non-date values', () => {
+    expect(normalizeEventDate(null)).toBeNull()
+    expect(normalizeEventDate('2026-6-23')).toBeNull()
+    expect(normalizeEventDate('2026-02-31')).toBeNull()
+  })
+
+  it('saves, loads, and removes the planned event date', () => {
+    savePlannedEventDate('2026-06-23')
+    expect(localStorage.getItem(KEYS.plannedEventDate)).toBe('2026-06-23')
+    expect(loadPlannedEventDate()).toBe('2026-06-23')
+
+    savePlannedEventDate('bad-date')
+    expect(localStorage.getItem(KEYS.plannedEventDate)).toBeNull()
+    expect(loadPlannedEventDate()).toBeNull()
+  })
+
+  it('returns null when loading planned event date fails', () => {
+    vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
+      throw new Error('storage unavailable')
+    })
+
+    expect(loadPlannedEventDate()).toBeNull()
   })
 })
 

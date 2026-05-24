@@ -1,6 +1,12 @@
 import { create } from 'zustand'
 import type { Participant, Schedule, TableSizeStrategy } from '../types'
-import { loadSchedule, saveSchedule } from '../lib/storage'
+import {
+  loadPlannedEventDate,
+  loadSchedule,
+  normalizeEventDate,
+  savePlannedEventDate,
+  saveSchedule,
+} from '../lib/storage'
 import { generateSchedule, computeMeetings } from '../lib/schedule'
 
 const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms))
@@ -11,9 +17,10 @@ async function generateWithDelay(
   minMs = 2200,
   strategy?: TableSizeStrategy,
   allowVariableTables = true,
+  eventDate?: string | null,
 ): Promise<Schedule> {
   const [schedule] = await Promise.all([
-    Promise.resolve(generateSchedule(participants, strategy, allowVariableTables)),
+    Promise.resolve(generateSchedule(participants, strategy, allowVariableTables, eventDate)),
     sleep(minMs),
   ])
   return schedule
@@ -32,6 +39,7 @@ async function optimizeWithProgress(
   onProgress: (attempt: number, bestScore: number) => void,
   strategy?: TableSizeStrategy,
   allowVariableTables = true,
+  eventDate?: string | null,
 ): Promise<Schedule> {
   let best: Schedule | null = null
   let bestScore = Infinity
@@ -40,7 +48,7 @@ async function optimizeWithProgress(
   while (done < attempts) {
     const batch = Math.min(batchSize, attempts - done)
     for (let i = 0; i < batch; i++) {
-      const schedule = generateSchedule(participants, strategy, allowVariableTables)
+      const schedule = generateSchedule(participants, strategy, allowVariableTables, eventDate)
       const { duplicatePairs } = computeMeetings(schedule, participants)
       const score = duplicatePairs.reduce((s, [, , c]) => s + (c - 1), 0)
       if (score < bestScore) {
@@ -59,6 +67,7 @@ async function optimizeWithProgress(
 
 interface ScheduleState {
   schedule: Schedule | null
+  plannedEventDate: string | null
   generating: boolean
   optimizing: boolean
   optimizeProgress: number   // 0-30 current attempt
@@ -67,60 +76,97 @@ interface ScheduleState {
   optimize: (participants: Participant[], strategy?: TableSizeStrategy, allowVariableTables?: boolean) => void
   moveGuest: (guestId: string, fromTableId: string, toTableId: string) => void
   setSchedule: (s: Schedule | null) => void
+  updateEventDate: (eventDate: string | null) => void
 }
 
-export const useScheduleStore = create<ScheduleState>((set) => ({
-  schedule: loadSchedule(),
-  generating: false,
-  optimizing: false,
-  optimizeProgress: 0,
-  optimizeBestScore: Infinity,
+function currentEventDate(state: Pick<ScheduleState, 'schedule' | 'plannedEventDate'>): string | null {
+  return normalizeEventDate(state.schedule?.eventDate) ?? state.plannedEventDate
+}
 
-  generate(participants, strategy, allowVariableTables) {
-    set({ generating: true })
-    generateWithDelay(participants, 2200, strategy, allowVariableTables).then((schedule) => {
-      saveSchedule(schedule)
-      set({ schedule, generating: false })
-    })
-  },
+export const useScheduleStore = create<ScheduleState>((set, get) => {
+  const initialSchedule = loadSchedule()
+  const initialPlannedEventDate = loadPlannedEventDate() ?? normalizeEventDate(initialSchedule?.eventDate)
 
-  optimize(participants, strategy, allowVariableTables) {
-    const ATTEMPTS = 30
-    set({ optimizing: true, optimizeProgress: 0, optimizeBestScore: Infinity })
-    optimizeWithProgress(
-      participants,
-      ATTEMPTS,
-      3,           // 3 attempts per batch
-      300,         // 300ms between batches → ~3 s total
-      (attempt, bestScore) => set({ optimizeProgress: attempt, optimizeBestScore: bestScore }),
-      strategy,
-      allowVariableTables,
-    ).then((schedule) => {
-      saveSchedule(schedule)
-      set({ schedule, optimizing: false, optimizeProgress: ATTEMPTS })
-    })
-  },
+  return {
+    schedule: initialSchedule,
+    plannedEventDate: initialPlannedEventDate,
+    generating: false,
+    optimizing: false,
+    optimizeProgress: 0,
+    optimizeBestScore: Infinity,
 
-  moveGuest(guestId, fromTableId, toTableId) {
-    set((state) => {
-      if (!state.schedule) return state
-      const tables = state.schedule.tables.map((t) => {
-        if (t.id === fromTableId) {
-          return { ...t, guestIds: t.guestIds.filter((id) => id !== guestId) }
-        }
-        if (t.id === toTableId) {
-          return { ...t, guestIds: [...t.guestIds, guestId] }
-        }
-        return t
+    generate(participants, strategy, allowVariableTables) {
+      const eventDate = currentEventDate(get())
+      set({ generating: true })
+      generateWithDelay(participants, 2200, strategy, allowVariableTables, eventDate ?? undefined).then((generated) => {
+        const latestEventDate = currentEventDate(get()) ?? eventDate
+        const schedule = latestEventDate ? { ...generated, eventDate: latestEventDate } : generated
+        saveSchedule(schedule)
+        savePlannedEventDate(latestEventDate)
+        set({ schedule, plannedEventDate: latestEventDate, generating: false })
       })
-      const schedule: Schedule = { ...state.schedule, tables }
-      saveSchedule(schedule)
-      return { schedule }
-    })
-  },
+    },
 
-  setSchedule(s) {
-    saveSchedule(s)
-    set({ schedule: s })
-  },
-}))
+    optimize(participants, strategy, allowVariableTables) {
+      const ATTEMPTS = 30
+      const eventDate = currentEventDate(get())
+      set({ optimizing: true, optimizeProgress: 0, optimizeBestScore: Infinity })
+      optimizeWithProgress(
+        participants,
+        ATTEMPTS,
+        3,           // 3 attempts per batch
+        300,         // 300ms between batches -> ~3 s total
+        (attempt, bestScore) => set({ optimizeProgress: attempt, optimizeBestScore: bestScore }),
+        strategy,
+        allowVariableTables,
+        eventDate ?? undefined,
+      ).then((generated) => {
+        const latestEventDate = currentEventDate(get()) ?? eventDate
+        const schedule = latestEventDate ? { ...generated, eventDate: latestEventDate } : generated
+        saveSchedule(schedule)
+        savePlannedEventDate(latestEventDate)
+        set({ schedule, plannedEventDate: latestEventDate, optimizing: false, optimizeProgress: ATTEMPTS })
+      })
+    },
+
+    moveGuest(guestId, fromTableId, toTableId) {
+      set((state) => {
+        if (!state.schedule) return state
+        const tables = state.schedule.tables.map((t) => {
+          if (t.id === fromTableId) {
+            return { ...t, guestIds: t.guestIds.filter((id) => id !== guestId) }
+          }
+          if (t.id === toTableId) {
+            return { ...t, guestIds: [...t.guestIds, guestId] }
+          }
+          return t
+        })
+        const schedule: Schedule = { ...state.schedule, tables }
+        saveSchedule(schedule)
+        return { schedule }
+      })
+    },
+
+    setSchedule(s) {
+      saveSchedule(s)
+      if (s && Object.prototype.hasOwnProperty.call(s, 'eventDate')) {
+        const eventDate = normalizeEventDate(s.eventDate)
+        savePlannedEventDate(eventDate)
+        set({ schedule: s, plannedEventDate: eventDate })
+        return
+      }
+      set({ schedule: s })
+    },
+
+    updateEventDate(eventDate) {
+      const normalized = normalizeEventDate(eventDate)
+      savePlannedEventDate(normalized)
+      set((state) => {
+        if (!state.schedule) return { plannedEventDate: normalized }
+        const schedule: Schedule = { ...state.schedule, eventDate: normalized }
+        saveSchedule(schedule)
+        return { schedule, plannedEventDate: normalized }
+      })
+    },
+  }
+})
