@@ -159,6 +159,7 @@ export function OrganizerPage() {
             <HostCards
               cards={hostCards}
               template={hostTemplate}
+              eventDate={schedule.eventDate}
               onTemplateChange={setHostTemplate}
             />
           </div>
@@ -183,7 +184,7 @@ export function OrganizerPage() {
                 </Button>
               )}
             </div>
-            <PrintCards cards={cards} templates={templates} />
+            <PrintCards cards={cards} templates={templates} eventDate={schedule.eventDate} />
           </div>
         )}
       </Collapsible>

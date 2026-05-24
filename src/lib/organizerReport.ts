@@ -37,6 +37,7 @@ export interface ReportJourney {
 
 export interface OrganizerReportData {
   generatedAt: string
+  eventDate?: string | null
   participantCount: number
   personCount: number
   tableCount: number
@@ -154,6 +155,7 @@ export function buildOrganizerReportData(
 
   return {
     generatedAt: schedule.generatedAt,
+    eventDate: schedule.eventDate ?? null,
     participantCount: participants.length,
     personCount: participants.reduce((sum, participant) => sum + participant.count, 0),
     tableCount: schedule.tables.length,

@@ -169,7 +169,7 @@ export function exportScheduleCsv(schedule: Schedule, participants: Participant[
     a && b ? Math.round(haversineDistance(a, b)) : ''
 
   const header = csvRow([
-    'naam', 'email', 'thuis_adres',
+    'naam', 'email', 'event_date', 'thuis_adres',
     'starter_adres', 'starter_kok',
     'hoofdgerecht_adres', 'hoofdgerecht_kok',
     'nagerecht_adres', 'nagerecht_kok',
@@ -191,7 +191,7 @@ export function exportScheduleCsv(schedule: Schedule, participants: Participant[
         : ''
 
     return csvRow([
-      p.name, p.email, p.address,
+      p.name, p.email, schedule.eventDate ?? '', p.address,
       starterHost?.address ?? '', starterHost?.name ?? '',
       mainHost?.address ?? '', mainHost?.name ?? '',
       dessertHost?.address ?? '', dessertHost?.name ?? '',

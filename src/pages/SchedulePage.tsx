@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { useParticipantsStore } from '../store/participants'
 import { useScheduleStore } from '../store/schedule'
@@ -14,6 +15,7 @@ import { ScheduleInsights } from '../components/schedule/ScheduleInsights'
 import { DistanceStats } from '../components/schedule/DistanceStats'
 import { GeneratingAnimation } from '../components/schedule/GeneratingAnimation'
 import { Button } from '../components/ui/Button'
+import { Input } from '../components/ui/Input'
 
 type ScheduleView = 'board' | 'tables' | 'course'
 const VIEW_KEY = 'running-dinner-schedule-view'
@@ -26,10 +28,22 @@ function getSavedView(): ScheduleView {
 
 export function SchedulePage() {
   const { t } = useTranslation()
+  const navigate = useNavigate()
   const participants = useParticipantsStore((s) => s.participants)
   const strategy = useSettingsStore((s) => s.strategy)
   const allowVariableTables = useSettingsStore((s) => s.allowVariableTables)
-  const { schedule, generating, optimizing, optimizeProgress, optimizeBestScore, generate, optimize, setSchedule } = useScheduleStore()
+  const {
+    schedule,
+    plannedEventDate,
+    generating,
+    optimizing,
+    optimizeProgress,
+    optimizeBestScore,
+    generate,
+    optimize,
+    setSchedule,
+    updateEventDate,
+  } = useScheduleStore()
   const [scheduleView, setScheduleView] = useState<ScheduleView>(getSavedView)
 
   function switchView(v: ScheduleView) {
@@ -67,6 +81,13 @@ export function SchedulePage() {
           {t('schedule.title')}
         </h2>
         <div className="flex flex-wrap items-center gap-2">
+          <Input
+            type="date"
+            aria-label={t('schedule.eventDate')}
+            value={plannedEventDate ?? ''}
+            onChange={(event) => updateEventDate(event.target.value || null)}
+            className="w-40 py-1.5"
+          />
           {schedule && (
             <>
               <Button variant="danger" size="sm" onClick={handleResetSchedule}>
@@ -77,6 +98,15 @@ export function SchedulePage() {
               </Button>
             </>
           )}
+          <div className="relative group">
+            <Button
+              variant="secondary"
+              disabled={participants.length === 0 || generating || optimizing}
+              onClick={() => navigate('/schedule/advanced')}
+            >
+              {t('schedule.advancedPlanner')}
+            </Button>
+          </div>
           <div className="relative group">
             <Button
               variant="secondary"

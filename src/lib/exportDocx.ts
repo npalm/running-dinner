@@ -16,7 +16,7 @@ import {
 import { saveAs } from 'file-saver'
 import type { CardData, CardTemplates, HostCardData } from './cards'
 import { COURSE_NL, applyTemplate } from './cards'
-import { applyHostTemplate, DEFAULT_GUEST_TEMPLATE } from './hostTemplates'
+import { applyHostTemplate, DEFAULT_GUEST_TEMPLATE, formatEventDate } from './hostTemplates'
 
 const COURSE_EMOJI: Record<string, string> = {
   starter: '🥗',
@@ -24,9 +24,9 @@ const COURSE_EMOJI: Record<string, string> = {
   dessert: '🍮',
 }
 
-function buildCardText(card: HostCardData, template: string): string {
+function buildCardText(card: HostCardData, template: string, eventDate?: string | null): string {
   if (card.course === null) {
-    return applyHostTemplate(DEFAULT_GUEST_TEMPLATE, card.hostName, '', '', 0, [], false, true)
+    return applyHostTemplate(DEFAULT_GUEST_TEMPLATE, card.hostName, '', '', 0, [], false, true, eventDate)
   }
   return applyHostTemplate(
     template,
@@ -37,6 +37,7 @@ function buildCardText(card: HostCardData, template: string): string {
     card.dietaryWishes,
     card.isStarterHost,
     card.preferenceHonored,
+    eventDate,
   )
 }
 
@@ -52,7 +53,7 @@ function textToParagraphs(text: string): Paragraph[] {
   )
 }
 
-function cardToParagraphs(card: HostCardData, template: string): Paragraph[] {
+function cardToParagraphs(card: HostCardData, template: string, eventDate?: string | null): Paragraph[] {
   const courseLabel = card.course ? `${COURSE_EMOJI[card.course]} ${COURSE_NL[card.course]}` : '🍽️ Gast'
   const paragraphs: Paragraph[] = []
 
@@ -60,13 +61,20 @@ function cardToParagraphs(card: HostCardData, template: string): Paragraph[] {
   paragraphs.push(
     new Paragraph({
       alignment: AlignmentType.RIGHT,
-      children: [new TextRun({ text: courseLabel, size: 18, color: '6B7280', italics: true })],
+      children: [
+        new TextRun({
+          text: eventDate ? `${courseLabel} · ${formatEventDate(eventDate)}` : courseLabel,
+          size: 18,
+          color: '6B7280',
+          italics: true,
+        }),
+      ],
       spacing: { after: 200 },
     }),
   )
 
   // Card body text
-  const body = buildCardText(card, template)
+  const body = buildCardText(card, template, eventDate)
   paragraphs.push(...textToParagraphs(body))
 
   // Closing line
@@ -137,8 +145,12 @@ function buildGridDocument(cellContents: Paragraph[][]): Document {
   })
 }
 
-export async function exportHostCardsDocx(cards: HostCardData[], template: string): Promise<void> {
-  const cellContents = cards.map((card) => cardToParagraphs(card, template))
+export async function exportHostCardsDocx(
+  cards: HostCardData[],
+  template: string,
+  eventDate?: string | null,
+): Promise<void> {
+  const cellContents = cards.map((card) => cardToParagraphs(card, template, eventDate))
   const doc = buildGridDocument(cellContents)
   const blob = await Packer.toBlob(doc)
   saveAs(blob, 'kookkaartjes.docx')
@@ -158,15 +170,22 @@ function templateForCard(card: CardData, templates: CardTemplates): string {
   return templates.mainToDessert
 }
 
-function printCardToParagraphs(card: CardData, templates: CardTemplates): Paragraph[] {
+function printCardToParagraphs(card: CardData, templates: CardTemplates, eventDate?: string | null): Paragraph[] {
   const paragraphs: Paragraph[] = []
-  const message = applyTemplate(templateForCard(card, templates), card.householdName)
+  const message = applyTemplate(templateForCard(card, templates), card.householdName, eventDate)
 
   // Header label
   paragraphs.push(
     new Paragraph({
       alignment: AlignmentType.RIGHT,
-      children: [new TextRun({ text: TYPE_LABEL[card.type], size: 18, color: '6B7280', italics: true })],
+      children: [
+        new TextRun({
+          text: eventDate ? `${TYPE_LABEL[card.type]} · ${formatEventDate(eventDate)}` : TYPE_LABEL[card.type],
+          size: 18,
+          color: '6B7280',
+          italics: true,
+        }),
+      ],
       spacing: { after: 200 },
     }),
   )
@@ -214,8 +233,12 @@ function printCardToParagraphs(card: CardData, templates: CardTemplates): Paragr
   return paragraphs
 }
 
-export async function exportPrintCardsDocx(cards: CardData[], templates: CardTemplates): Promise<void> {
-  const cellContents = cards.map((card) => printCardToParagraphs(card, templates))
+export async function exportPrintCardsDocx(
+  cards: CardData[],
+  templates: CardTemplates,
+  eventDate?: string | null,
+): Promise<void> {
+  const cellContents = cards.map((card) => printCardToParagraphs(card, templates, eventDate))
   const doc = buildGridDocument(cellContents)
   const blob = await Packer.toBlob(doc)
   saveAs(blob, 'kaartjes-volgende-gang.docx')

@@ -29,6 +29,8 @@ export interface Table {
 export interface Schedule {
   tables: Table[]
   generatedAt: string
+  /** Date-only event metadata in yyyy-mm-dd format. */
+  eventDate?: string | null
   warnings?: string[]
 }
 

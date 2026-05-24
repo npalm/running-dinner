@@ -1,4 +1,5 @@
 import type { Course, Participant, Schedule, Table } from '../types'
+import { formatEventDate } from './hostTemplates'
 
 export type CardType = 'welcome' | 'starter-to-main' | 'main-to-dessert'
 
@@ -177,6 +178,8 @@ export function buildHostCards(schedule: Schedule, participants: Participant[]):
 
 export { COURSE_NL }
 
-export function applyTemplate(template: string, householdName: string): string {
-  return template.replace(/\[namen\]/gi, () => householdName)
+export function applyTemplate(template: string, householdName: string, eventDate?: string | null): string {
+  return template
+    .replace(/\[namen\]/gi, () => householdName)
+    .replace(/\[datum\]/gi, () => formatEventDate(eventDate))
 }

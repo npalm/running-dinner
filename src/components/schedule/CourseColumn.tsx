@@ -67,7 +67,7 @@ export function CourseColumn({ course, tables, participants }: CourseColumnProps
     <div className="flex min-w-0 flex-1 flex-col gap-3">
       <div className="flex items-center gap-2">
         <Badge variant={courseVariant[course]}>{courseLabel[course]}</Badge>
-        <span className="text-xs text-gray-400">{tables.length} tables</span>
+        <span className="text-xs text-gray-400">{t('schedule.tablesCount', { count: tables.length })}</span>
       </div>
       <div className="flex flex-col gap-3">
         {tables.map((table) => (
