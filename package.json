@@ -18,13 +18,13 @@
     "@dnd-kit/sortable": "^10.0.0",
     "docx": "^9.6.1",
     "file-saver": "^2.0.5",
-    "i18next": "^26.0.4",
+    "i18next": "^26.2.0",
     "leaflet": "^1.9.4",
-    "react": "^19.2.4",
-    "react-dom": "^19.2.4",
-    "react-i18next": "^17.0.2",
-    "react-router-dom": "^7.14.0",
-    "zustand": "^5.0.12"
+    "react": "^19.2.6",
+    "react-dom": "^19.2.6",
+    "react-i18next": "^17.0.8",
+    "react-router-dom": "^7.15.1",
+    "zustand": "^5.0.13"
   },
   "devDependencies": {
     "@eslint/js": "^9.39.4",
